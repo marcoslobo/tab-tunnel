@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="popup.css" />
+    <title>Tab Tunnel</title>
+  </head>
+  <body>
+    <header>
+      <h1>Tab&nbsp;Tunnel</h1>
+      <label class="switch" title="Ligar/desligar o encaminhamento">
+        <input type="checkbox" id="enabled" />
+        <span class="slider"></span>
+      </label>
+    </header>
+
+    <section class="config">
+      <label for="targetBase">Endereço local (alvo)</label>
+      <input
+        id="targetBase"
+        type="text"
+        placeholder="http://localhost:3000"
+        spellcheck="false"
+        autocomplete="off"
+      />
+      <p class="hint">
+        O path do webhook é anexado a esta base. Ex.: webhook em
+        <code>/stripe</code> &rarr; <code>http://localhost:3000/stripe</code>.
+      </p>
+      <div class="actions">
+        <button id="save" class="primary">Salvar</button>
+        <button id="test">Enviar teste</button>
+      </div>
+      <p id="status" class="status"></p>
+    </section>
+
+    <section class="log">
+      <div class="log-head">
+        <h2>Entregas recentes</h2>
+        <button id="clear" class="link">limpar</button>
+      </div>
+      <ul id="deliveries"></ul>
+      <p id="empty" class="empty">Nenhuma entrega ainda.</p>
+    </section>
+
+    <script src="popup.js"></script>
+  </body>
+</html>
