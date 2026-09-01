@@ -9,6 +9,9 @@ const DEFAULTS = {
   logLimit: 50
 };
 
+// Cap on how much request body we keep per entry, to avoid bloating storage.
+const MAX_BODY_LOG = 8000;
+
 // Headers that describe the original hop and must not be replayed verbatim.
 // The browser sets the correct values for the new request to localhost.
 const HOP_BY_HOP = new Set([
@@ -83,6 +86,7 @@ async function replay(payload, config) {
   const method = String(payload.method || parsed.method || "GET").toUpperCase();
   const path = payload.path || parsed.target || "/";
   const url = buildTargetUrl(config.targetBase, path);
+  const httpVersion = parsed.version || "HTTP/1.1";
 
   const headers = new Headers();
   for (const [k, v] of parsed.headers) {
@@ -100,19 +104,70 @@ async function replay(payload, config) {
     init.body = parsed.body;
   }
 
+  // Snapshot of the incoming request, kept so the popup can show details later.
+  const reqHeaders = parsed.headers.map(([k, v]) => [k, v]);
+  const reqBody =
+    typeof parsed.body === "string" && parsed.body.length > MAX_BODY_LOG
+      ? parsed.body.slice(0, MAX_BODY_LOG)
+      : parsed.body || "";
+  const bodyTruncated =
+    typeof parsed.body === "string" && parsed.body.length > MAX_BODY_LOG;
+
+  const rawRequest = (payload && payload.raw_request) || "";
+
   const started = Date.now();
+  const base = {
+    url,
+    method,
+    path,
+    httpVersion,
+    rawRequest,
+    reqHeaders,
+    reqBody,
+    bodyTruncated
+  };
+
   try {
     const res = await fetch(url, init);
-    return { ok: true, status: res.status, url, method, ms: Date.now() - started };
+    const ms = Date.now() - started;
+
+    const resHeaders = [];
+    for (const [k, v] of res.headers.entries()) {
+      resHeaders.push([k, v]);
+    }
+
+    let resBody = "";
+    let resBodyTruncated = false;
+    try {
+      const text = await res.text();
+      if (typeof text === "string" && text.length > MAX_BODY_LOG) {
+        resBody = text.slice(0, MAX_BODY_LOG);
+        resBodyTruncated = true;
+      } else {
+        resBody = text || "";
+      }
+    } catch (e) {}
+
+    return Object.assign(base, {
+      ok: true,
+      status: res.status,
+      statusText: res.statusText || (res.status === 200 ? "OK" : ""),
+      resHeaders,
+      resBody,
+      resBodyTruncated,
+      ms
+    });
   } catch (e) {
-    return {
+    return Object.assign(base, {
       ok: false,
       status: null,
-      url,
-      method,
+      statusText: "",
+      resHeaders: [],
+      resBody: "",
+      resBodyTruncated: false,
       ms: Date.now() - started,
       error: (e && e.message) || String(e)
-    };
+    });
   }
 }
 
@@ -140,13 +195,22 @@ async function handleWebhook(payload) {
     {
       time: Date.now(),
       method: result.method,
-      path: (payload && payload.path) || null,
+      path: (payload && payload.path) || result.path || "/",
+      httpVersion: result.httpVersion || "HTTP/1.1",
       remote_addr: (payload && payload.remote_addr) || null,
       target: result.url,
       ok: result.ok,
       status: result.status,
+      statusText: result.statusText || "",
       ms: result.ms,
-      error: result.error || null
+      error: result.error || null,
+      rawRequest: result.rawRequest || "",
+      reqHeaders: result.reqHeaders || [],
+      reqBody: result.reqBody || "",
+      bodyTruncated: !!result.bodyTruncated,
+      resHeaders: result.resHeaders || [],
+      resBody: result.resBody || "",
+      resBodyTruncated: !!result.resBodyTruncated
     },
     config.logLimit
   );
@@ -155,6 +219,7 @@ async function handleWebhook(payload) {
 
 async function handleTest() {
   const config = await getConfig();
+  const targetHost = String(config.targetBase).replace(/^https?:\/\//, "");
   const sample = {
     time: new Date().toISOString(),
     method: "POST",
@@ -163,12 +228,15 @@ async function handleTest() {
     raw_request:
       "POST /tab-tunnel/test HTTP/1.1\r\n" +
       "Host: " +
-      String(config.targetBase).replace(/^https?:\/\//, "") +
+      targetHost +
       "\r\n" +
       "Content-Type: application/json\r\n" +
+      "User-Agent: TabTunnel/0.1.0\r\n" +
       "X-Tab-Tunnel: test\r\n" +
       "\r\n" +
-      '{"hello":"from tab-tunnel"}'
+      '{\n  "message": "Hello from Tab Tunnel test!",\n  "timestamp": "' +
+      new Date().toISOString() +
+      '"\n}'
   };
   const result = await replay(sample, config);
   await pushLog(
@@ -176,12 +244,21 @@ async function handleTest() {
       time: Date.now(),
       method: result.method,
       path: sample.path,
-      remote_addr: "test",
+      httpVersion: result.httpVersion || "HTTP/1.1",
+      remote_addr: "127.0.0.1",
       target: result.url,
       ok: result.ok,
       status: result.status,
+      statusText: result.statusText || "",
       ms: result.ms,
-      error: result.error || null
+      error: result.error || null,
+      rawRequest: sample.raw_request,
+      reqHeaders: result.reqHeaders || [],
+      reqBody: result.reqBody || "",
+      bodyTruncated: !!result.bodyTruncated,
+      resHeaders: result.resHeaders || [],
+      resBody: result.resBody || "",
+      resBodyTruncated: !!result.resBodyTruncated
     },
     config.logLimit
   );

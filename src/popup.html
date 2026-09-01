@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -7,42 +7,81 @@
     <title>Tab Tunnel</title>
   </head>
   <body>
-    <header>
-      <h1>Tab&nbsp;Tunnel</h1>
-      <label class="switch" title="Ligar/desligar o encaminhamento">
-        <input type="checkbox" id="enabled" />
-        <span class="slider"></span>
-      </label>
-    </header>
+    <div class="app-container">
+      <!-- HEADER -->
+      <header class="header">
+        <div class="brand">
+          <img src="../icons/icon48.png" alt="Tab Tunnel" class="brand-icon" />
+          <div class="brand-info">
+            <div class="brand-title-row">
+              <span class="brand-title">Tab Tunnel</span>
+              <span class="version-tag">v0.1.0</span>
+            </div>
+            <div class="status-indicator" id="statusPill">
+              <span class="status-dot"></span>
+              <span class="status-text" id="statusPillText">Active</span>
+            </div>
+          </div>
+        </div>
+        <label class="switch" title="Toggle webhook forwarding">
+          <input type="checkbox" id="enabled" />
+          <span class="slider"></span>
+        </label>
+      </header>
 
-    <section class="config">
-      <label for="targetBase">Endereço local (alvo)</label>
-      <input
-        id="targetBase"
-        type="text"
-        placeholder="http://localhost:3000"
-        spellcheck="false"
-        autocomplete="off"
-      />
-      <p class="hint">
-        O path do webhook é anexado a esta base. Ex.: webhook em
-        <code>/stripe</code> &rarr; <code>http://localhost:3000/stripe</code>.
-      </p>
-      <div class="actions">
-        <button id="save" class="primary">Salvar</button>
-        <button id="test">Enviar teste</button>
-      </div>
-      <p id="status" class="status"></p>
-    </section>
+      <!-- CONFIG CARD -->
+      <section class="card config-card">
+        <div class="input-header">
+          <label for="targetBase" class="field-label">Local Target URL</label>
+        </div>
+        <div class="input-group">
+          <input
+            id="targetBase"
+            type="text"
+            placeholder="http://localhost:3000"
+            spellcheck="false"
+            autocomplete="off"
+          />
+        </div>
+        <p class="hint">
+          Webhook path is forwarded directly (e.g. <code>/stripe</code> &rarr; <code>http://localhost:3000/stripe</code>).
+        </p>
+        <div class="actions">
+          <button id="save" class="btn btn-secondary">Save</button>
+          <button id="test" class="btn btn-primary">
+            <svg class="btn-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13"></line>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+            </svg>
+            <span>Send Test</span>
+          </button>
+        </div>
+        <div id="status" class="toast-status"></div>
+      </section>
 
-    <section class="log">
-      <div class="log-head">
-        <h2>Entregas recentes</h2>
-        <button id="clear" class="link">limpar</button>
-      </div>
-      <ul id="deliveries"></ul>
-      <p id="empty" class="empty">Nenhuma entrega ainda.</p>
-    </section>
+      <!-- DELIVERIES SECTION -->
+      <section class="deliveries-section">
+        <div class="section-header">
+          <div class="section-title-wrap">
+            <h2 class="section-title">Recent Deliveries</h2>
+            <span id="deliveryCount" class="count-badge">0</span>
+          </div>
+          <button id="clear" class="btn-clear">clear</button>
+        </div>
+
+        <ul id="deliveries" class="delivery-list"></ul>
+
+        <div id="empty" class="empty-state">
+          <svg class="empty-icon" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
+            <path d="M2 12h20"></path>
+          </svg>
+          <p class="empty-title">Waiting for webhooks</p>
+          <p class="empty-desc">Open a Request Catcher tab to start forwarding to localhost</p>
+        </div>
+      </section>
+    </div>
 
     <script src="popup.js"></script>
   </body>
