@@ -1,84 +1,249 @@
-# Tab Tunnel
+<p align="center">
+  <img src="store-assets/promo-marquee.png" alt="Tab Tunnel Banner" width="100%" />
+</p>
 
-Uma extensão do Chrome que transforma uma aba aberta no **[Request Catcher](https://requestcatcher.com)** num túnel de webhooks para a sua máquina local — sem ngrok, sem túnel reverso, sem expor portas.
+<h1 align="center">Tab Tunnel</h1>
 
-Enquanto a aba do catcher estiver aberta, todo request que chega no seu subdomínio é capturado pela extensão e **reenviado fielmente** (mesmo método, path, headers e body) para um endereço `localhost` que você configura.
+<p align="center">
+  <strong>Turn any open Request Catcher tab into an instant localhost webhook tunnel.</strong><br>
+  No ngrok daemons. No open router ports. Zero account signups.
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT" /></a>
+  <img src="https://img.shields.io/badge/manifest-v3-success.svg" alt="Manifest V3" />
+  <img src="https://img.shields.io/badge/chrome-supported-brightgreen.svg" alt="Chrome Supported" />
+  <img src="https://img.shields.io/badge/firefox-ready-orange.svg" alt="Firefox Ready" />
+</p>
+
+---
+
+## ⚡ Overview
+
+When testing incoming webhooks from external services (Stripe, GitHub, Shopify, Discord, Mercado Pago, etc.), developers usually rely on reverse tunnel CLI tools like `ngrok` or expose local ports.
+
+**Tab Tunnel** offers a frictionless alternative:
+1. Open a subdomain tab on **[Request Catcher](https://requestcatcher.com)** (e.g. `https://my-app.requestcatcher.com`).
+2. Keep the tab open.
+3. Every webhook received by your Request Catcher tab is captured in real-time and **faithfully replayed** (preserving HTTP method, path, headers, and body) directly to your local development server (e.g. `http://localhost:3000`).
 
 ```
-serviço externo ──webhook──▶ seu-sub.requestcatcher.com (aba do Chrome)
-                                        │
-                                Tab Tunnel (extensão)
-                                        │
-                                replay fiel do request
-                                        ▼
-                              http://localhost:3000/...
+External Service ──Webhook──▶ your-sub.requestcatcher.com (Chrome Tab)
+                                         │
+                                 Tab Tunnel Extension
+                                         │
+                              Faithful HTTP Replay
+                                         ▼
+                             http://localhost:3000/...
 ```
 
-## Como funciona
+---
 
-O Request Catcher entrega cada request recebido para o browser via WebSocket
-(`wss://<sub>.requestcatcher.com/init-client`), num JSON que inclui o campo
-`raw_request` — o HTTP request bruto completo. A extensão:
+## ✨ Features
 
-1. **`src/inject.js`** (mundo `MAIN`, em `document_start`) envolve `window.WebSocket`
-   e observa as mensagens desse socket, sem interferir na página.
-2. **`src/content.js`** (mundo isolado) repassa o payload capturado para o
-   service worker.
-3. **`src/background.js`** faz o parse do `raw_request`, remove headers
-   hop-by-hop (`Host`, `Content-Length`, etc.) e refaz o request contra a base
-   `localhost` configurada, preservando método, path, headers e body.
+- **Faithful HTTP Replay:** Exact replication of request methods (`POST`, `GET`, `PUT`, `PATCH`, `DELETE`), custom headers, query paths, and request payloads.
+- **Deep Request & Response Inspector:**
+  - **Req Headers:** Formatted key-value table of all incoming headers.
+  - **Req Body:** Automatic JSON syntax formatting and truncation safeguards.
+  - **Local Response:** Captures response status (`200 OK`, `500`, etc.), response headers, and response body returned by your local server.
+- **One-Click Export:** Instant **Copy as cURL**, **Copy Body**, and **Copy Response** buttons to test and reproduce requests anywhere.
+- **Integrated Test Trigger:** Send instant sample requests directly from the popup to verify your local endpoint connectivity.
+- **Zero Cloud Footprint:** Runs 100% inside your browser. No telemetry, no external accounts, and no data leaves your machine.
 
-Só o service worker tem `host_permissions` para `localhost`, então o replay não
-esbarra em CORS nem em mixed-content.
+---
 
-## Instalação (modo desenvolvedor)
+## 📸 Interface Preview
 
-1. Abra `chrome://extensions`.
-2. Ative o **Modo do desenvolvedor**.
-3. Clique em **Carregar sem compactação** e selecione a pasta deste repositório.
+<p align="center">
+  <img src="store-assets/screenshot-1.png" alt="Tab Tunnel Main Interface" width="90%" />
+</p>
 
-> Requer Chrome 111+ (uso de content scripts no mundo `MAIN`).
+---
 
-## Uso
+## 🚀 Installation & Quick Start
 
-1. Abra um subdomínio no Request Catcher, ex.: `https://meu-app.requestcatcher.com`.
-2. Clique no ícone do **Tab Tunnel** e configure o **endereço local**
-   (ex.: `http://localhost:3000`). Deixe o encaminhamento **ligado**.
-3. Aponte o webhook do serviço externo para
-   `https://meu-app.requestcatcher.com/qualquer/path`.
-4. Cada request aparece na aba do catcher **e** é entregue em
-   `http://localhost:3000/qualquer/path`.
+### Load Unpacked (Developer Mode)
 
-O popup mostra as entregas recentes (status HTTP, latência, erros). O botão
-**Enviar teste** dispara um POST de exemplo direto para a base configurada.
+1. Clone or download this repository:
+   ```bash
+   git clone https://github.com/marcoslobo/tab-tunnel.git
+   cd tab-tunnel
+   ```
+2. Open Google Chrome and navigate to:
+   ```text
+   chrome://extensions
+   ```
+3. Enable **Developer mode** in the top right corner.
+4. Click **Load unpacked** (*Carregar sem compactação*) in the top left.
+5. Select the `tab-tunnel` root directory (containing `manifest.json`).
+6. Pin **Tab Tunnel** to your browser toolbar.
 
-## Testando localmente
+---
 
-Suba o servidor de echo incluído e use o botão **Enviar teste** do popup (ou
-mande um request real pelo catcher):
+## 🛠️ How to Use
+
+1. **Open your catcher tab:** Visit your subdomain on Request Catcher (e.g. `https://my-app.requestcatcher.com`).
+2. **Configure local target:** Click the Tab Tunnel icon and enter your local server URL (e.g. `http://localhost:3000`). Make sure forwarding is toggled **Active**.
+3. **Set your webhook URL:** Configure your external provider (Stripe, GitHub, etc.) to deliver webhooks to `https://my-app.requestcatcher.com/webhook`.
+4. **Develop locally:** Webhooks will stream live into your local application!
+
+---
+
+## 🧪 Testing Locally
+
+The repository includes a zero-dependency local echo server for immediate verification:
 
 ```bash
+# Start the echo server on port 3000
 node test/echo-server.js 3000
 ```
 
-Ele imprime método, path, headers e body de tudo que recebe.
+1. Click **"Send Test"** inside the extension popup.
+2. Observe the terminal output showing the method, headers, and payload.
+3. Observe the popup delivery list showing `200 OK` with latency.
 
-## Permissões
+Alternatively, send a manual test webhook:
+```bash
+curl -X POST https://my-app.requestcatcher.com/api/payment \
+  -H "Content-Type: application/json" \
+  -d '{"event": "charge.success", "amount": 100}'
+```
 
-| Permissão | Por quê |
-| --- | --- |
-| `storage` | Guardar configuração e histórico de entregas. |
-| `host_permissions: http://localhost/*`, `http://127.0.0.1/*` | Fazer o replay dos webhooks para a sua máquina. |
-| content scripts em `https://*.requestcatcher.com/*` | Observar o WebSocket do catcher. |
+---
 
-A extensão **não** lê nenhuma outra página e só envia dados para o `localhost`
-que você configurar.
+## 🔬 How It Works (Architecture)
 
-## Limitações (MVP)
+1. **`src/inject.js`** *(MAIN world, document_start)*: Wraps `window.WebSocket` to passively monitor incoming messages on the Request Catcher client socket (`/init-client`) without interfering with the page DOM.
+2. **`src/content.js`** *(ISOLATED world)*: Bridges the captured payload from the page context to the extension background service worker.
+3. **`src/background.js`** *(Service Worker)*:
+   - Parses the raw HTTP wire request (`raw_request`).
+   - Strips hop-by-hop headers (`Host`, `Content-Length`, `Connection`, etc.) so the platform generates valid hop headers for the new request.
+   - Executes the replay request against the target `localhost` using `fetch()`.
+   - Records the local response (status code, response headers, response body, latency) and saves it to local storage for inspection.
 
-- Suporta apenas o **Request Catcher**. A arquitetura permite generalizar para
-  outras páginas captadoras depois.
-- O `raw_request` é texto; bodies binários podem não ser reproduzidos byte a
-  byte.
-- Headers proibidos pela plataforma (ex.: `Host`) são definidos pelo próprio
-  browser no request de replay.
+---
+
+## 📦 Building Release Packages
+
+To build production-ready packages for the Chrome Web Store, Microsoft Edge Add-ons, and Mozilla Firefox:
+
+```bash
+chmod +x build.sh
+./build.sh
+```
+
+Packages are generated in `dist/`:
+- `dist/tab-tunnel-<version>-chrome.zip` (Chrome & Edge)
+- `dist/tab-tunnel-<version>-firefox.zip` (Mozilla Firefox AMO)
+
+---
+
+## 🔒 Permissions & Privacy
+
+| Permission | Reason |
+|---|---|
+| `storage` | Stores local target configuration and recent delivery logs on your device. |
+| `http://localhost/*`, `http://127.0.0.1/*` | Required to replay webhooks to your local machine. |
+| `https://*.requestcatcher.com/*` | Matches the Request Catcher tab to observe incoming webhooks. |
+
+Read our full [Privacy Policy](PRIVACY.md). Tab Tunnel does not collect, log, or transmit any user data or telemetry.
+
+---
+
+## 🤝 Contributing
+
+Contributions, feature ideas, and bug fixes are very welcome! To maintain high code quality and smooth collaboration, please follow this step-by-step fork workflow:
+
+### Step 1: Fork the Repository
+1. Navigate to [github.com/marcoslobo/tab-tunnel](https://github.com/marcoslobo/tab-tunnel).
+2. Click the **Fork** button in the top right corner to create your own copy of the repository.
+
+### Step 2: Clone Your Fork Locally
+Clone your newly created fork to your local machine:
+```bash
+git clone https://github.com/<YOUR-GITHUB-USERNAME>/tab-tunnel.git
+cd tab-tunnel
+```
+
+Add the original repository as an `upstream` remote to easily keep your fork synchronized:
+```bash
+git remote add upstream https://github.com/marcoslobo/tab-tunnel.git
+```
+
+### Step 3: Create a Feature Branch
+Always create a dedicated branch from `master` for your changes:
+```bash
+git checkout master
+git pull upstream master
+git checkout -b feat/your-feature-name
+# or for bug fixes:
+git checkout -b fix/your-bug-fix
+```
+
+### Step 4: Develop & Test
+1. Make your edits in `src/` or relevant files.
+2. Load the unpacked extension in Chrome via `chrome://extensions` (**Developer mode** > **Load unpacked** > select repository root).
+3. Test with the local echo server:
+   ```bash
+   node test/echo-server.js 3000
+   ```
+4. Verify JavaScript syntax:
+   ```bash
+   node --check src/*.js
+   ```
+5. Test release packaging:
+   ```bash
+   ./build.sh
+   ```
+
+### Step 5: Commit Your Changes
+Use conventional, descriptive commit messages:
+```bash
+git add .
+git commit -m "feat(popup): add new custom feature"
+```
+
+### Step 6: Push to Your Fork
+```bash
+git push origin feat/your-feature-name
+```
+
+### Step 7: Open a Pull Request
+1. Go to your fork on GitHub (`https://github.com/<YOUR-GITHUB-USERNAME>/tab-tunnel`).
+2. Click the **Compare & pull request** banner.
+3. Make sure the base repository is `marcoslobo/tab-tunnel` and the base branch is `master`.
+4. Provide a clear title and description of your changes.
+5. Click **Create pull request**!
+
+For additional guidelines, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+---
+
+## ☕ Support & Donations
+
+If **Tab Tunnel** saves you time, prevents ngrok subscription headaches, or speeds up your webhook workflow, consider supporting the project!
+
+You can send crypto donations on **any EVM-compatible network** to the following universal address:
+
+```text
+0x8130ca084a97B0d249230C7ec522ab6Eb8702F5e
+```
+
+<details>
+<summary><b>View Supported EVM Networks</b></summary>
+
+- **Ethereum Mainnet** (ETH / ERC-20)
+- **Base**
+- **Polygon (PoS)**
+- **Arbitrum One**
+- **Optimism (OP Mainnet)**
+- **BNB Smart Chain (BSC)**
+- **Avalanche C-Chain**
+- **Linea**, **Scroll**, **zkSync**, and any other EVM-compatible network.
+</details>
+
+---
+
+## 📄 License
+
+This project is licensed under the [MIT License](LICENSE) &copy; 2026 Marcos Lobo.
