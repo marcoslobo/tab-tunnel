@@ -6,7 +6,7 @@
 const DEFAULTS = {
   enabled: true,
   targetBase: "http://localhost:3000",
-  logLimit: 50
+  logLimit: 100
 };
 
 // Cap on how much request body we keep per entry, to avoid bloating storage.

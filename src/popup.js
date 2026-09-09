@@ -18,7 +18,11 @@ const els = {
   status: $("status"),
   deliveries: $("deliveries"),
   deliveryCount: $("deliveryCount"),
-  empty: $("empty")
+  empty: $("empty"),
+  pagination: $("pagination"),
+  prevPage: $("prevPage"),
+  nextPage: $("nextPage"),
+  pageInfo: $("pageInfo")
 };
 
 async function getConfig() {
@@ -496,18 +500,33 @@ function buildDetail(d) {
   return detail;
 }
 
-function renderDeliveries(deliveries) {
-  els.deliveries.innerHTML = "";
-  const count = (deliveries && deliveries.length) || 0;
-  if (els.deliveryCount) els.deliveryCount.textContent = String(count);
+const PAGE_SIZE = 10;
+let currentPage = 1;
+let allDeliveries = [];
 
-  if (!deliveries || deliveries.length === 0) {
-    els.empty.style.display = "flex";
+function renderCurrentPage() {
+  const totalItems = allDeliveries.length;
+  if (totalItems === 0) {
+    els.deliveries.innerHTML = "";
+    if (els.deliveryCount) els.deliveryCount.textContent = "0";
+    if (els.pagination) els.pagination.style.display = "none";
+    if (els.empty) els.empty.style.display = "flex";
     return;
   }
-  els.empty.style.display = "none";
 
-  for (const d of deliveries) {
+  if (els.empty) els.empty.style.display = "none";
+  if (els.deliveryCount) els.deliveryCount.textContent = String(totalItems);
+
+  const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+  if (currentPage > totalPages) currentPage = totalPages;
+  if (currentPage < 1) currentPage = 1;
+
+  const startIdx = (currentPage - 1) * PAGE_SIZE;
+  const pageItems = allDeliveries.slice(startIdx, startIdx + PAGE_SIZE);
+
+  els.deliveries.innerHTML = "";
+
+  for (const d of pageItems) {
     const li = document.createElement("li");
     li.className = "delivery-item";
     const key = d.time;
@@ -559,25 +578,53 @@ function renderDeliveries(deliveries) {
     row.append(methodBadge, path, meta);
     li.appendChild(row);
 
-    const detail = buildDetail(d);
-    detail.style.display = isOpen ? "flex" : "none";
-    li.appendChild(detail);
+    // Lazy load detail: only construct DOM when expanded
+    let detail = null;
+    if (isOpen) {
+      detail = buildDetail(d);
+      detail.style.display = "flex";
+      li.appendChild(detail);
+    }
 
     row.addEventListener("click", () => {
-      const nowOpen = detail.style.display === "none";
-      detail.style.display = nowOpen ? "flex" : "none";
-      li.classList.toggle("open", nowOpen);
-      if (nowOpen) expanded.add(key);
-      else expanded.delete(key);
+      const willOpen = !expanded.has(key);
+      if (willOpen) {
+        expanded.add(key);
+        li.classList.add("open");
+        if (!detail) {
+          detail = buildDetail(d);
+          li.appendChild(detail);
+        }
+        detail.style.display = "flex";
+      } else {
+        expanded.delete(key);
+        li.classList.remove("open");
+        if (detail) {
+          detail.style.display = "none";
+        }
+      }
     });
 
     els.deliveries.appendChild(li);
+  }
+
+  // Update Pagination Controls
+  if (totalItems > PAGE_SIZE) {
+    if (els.pagination) els.pagination.style.display = "flex";
+    if (els.pageInfo) els.pageInfo.textContent = `Page ${currentPage} of ${totalPages}`;
+    if (els.prevPage) els.prevPage.disabled = currentPage <= 1;
+    if (els.nextPage) els.nextPage.disabled = currentPage >= totalPages;
+  } else {
+    if (els.pagination) els.pagination.style.display = "none";
   }
 }
 
 async function refreshDeliveries() {
   const { deliveries = [] } = await chrome.storage.local.get("deliveries");
-  renderDeliveries(deliveries);
+  allDeliveries = Array.isArray(deliveries) ? deliveries : [];
+  // Ensure newest items are first:
+  allDeliveries.sort((a, b) => (b.time || 0) - (a.time || 0));
+  renderCurrentPage();
 }
 
 async function init() {
@@ -586,6 +633,25 @@ async function init() {
   updateStatusPill(config.enabled);
   els.targetBase.value = config.targetBase;
   await refreshDeliveries();
+}
+
+if (els.prevPage) {
+  els.prevPage.addEventListener("click", () => {
+    if (currentPage > 1) {
+      currentPage--;
+      renderCurrentPage();
+    }
+  });
+}
+
+if (els.nextPage) {
+  els.nextPage.addEventListener("click", () => {
+    const totalPages = Math.max(1, Math.ceil(allDeliveries.length / PAGE_SIZE));
+    if (currentPage < totalPages) {
+      currentPage++;
+      renderCurrentPage();
+    }
+  });
 }
 
 els.enabled.addEventListener("change", async () => {
@@ -624,13 +690,20 @@ els.test.addEventListener("click", async () => {
 
 els.clear.addEventListener("click", async () => {
   await chrome.storage.local.set({ deliveries: [] });
-  await refreshDeliveries();
+  allDeliveries = [];
+  currentPage = 1;
+  expanded.clear();
+  renderCurrentPage();
 });
 
-// Keep the list live while the popup is open.
+// Debounced live update while popup is open to handle rapid webhook bursts smoothly
+let debounceTimer = null;
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.deliveries) {
-    renderDeliveries(changes.deliveries.newValue || []);
+    if (debounceTimer) clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      refreshDeliveries();
+    }, 120);
   }
 });
 

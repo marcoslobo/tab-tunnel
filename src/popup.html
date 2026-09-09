@@ -71,6 +71,23 @@
 
         <ul id="deliveries" class="delivery-list"></ul>
 
+        <!-- PAGINATION BAR -->
+        <div id="pagination" class="pagination-bar" style="display: none;">
+          <button id="prevPage" class="btn-page" title="Previous page">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+            <span>Prev</span>
+          </button>
+          <span id="pageInfo" class="page-info">1 of 1</span>
+          <button id="nextPage" class="btn-page" title="Next page">
+            <span>Next</span>
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+        </div>
+
         <div id="empty" class="empty-state">
           <svg class="empty-icon" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"></circle>
