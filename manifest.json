@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Tab Tunnel",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Forwards webhooks from Request Catcher to localhost with faithful HTTP replay of methods, headers, and body.",
   "icons": {
     "16": "icons/icon16.png",
